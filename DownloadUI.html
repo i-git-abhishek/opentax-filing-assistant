@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    /* Clean, minimal reset and layout */
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 90vh;
+      margin: 0;
+      background-color: #f8f9fa;
+      color: #202124;
+    }
+    .container {
+      text-align: center;
+      padding: 24px;
+      background: #ffffff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+      width: 80%;
+      max-width: 280px;
+    }
+    
+    /* Minimal CSS Spinner (Google Sheets Green) */
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #0f9d58; 
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 16px auto;
+    }
+    @keyframes spin { 
+      0% { transform: rotate(0deg); } 
+      100% { transform: rotate(360deg); } 
+    }
+    
+    /* Typography & Elements */
+    h2 { 
+      margin: 0 0 8px 0; 
+      font-size: 16px; 
+      font-weight: 500; 
+    }
+    p { 
+      margin: 0 0 16px 0; 
+      font-size: 13px; 
+      color: #5f6368; 
+      line-height: 1.4;
+    }
+    .btn {
+      background-color: #0f9d58;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .btn:hover { background-color: #0b8043; }
+    .hidden { display: none; }
+  </style>
+
+  <script>
+    function triggerDownload() {
+      try {
+        // Parse the JSON payload passed from Code.gs
+        const jsonPayload = <?= jsonPayload ?>;
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(jsonPayload);
+        
+        // Create invisible anchor, trigger click, and remove
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "GST_Returns.json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+        
+        // Update UI to success state
+        document.getElementById('status-text').innerText = "Download Complete";
+        document.getElementById('sub-text').innerText = "Closing sidebar...";
+        document.getElementById('spinner').classList.add('hidden');
+        
+        // Failsafe auto-close after 1.5 seconds
+        setTimeout(() => {
+          google.script.host.close();
+        }, 1500);
+
+      } catch (e) {
+        // Fallback UI if the browser blocks the automatic download
+        document.getElementById('spinner').classList.add('hidden');
+        document.getElementById('status-text').innerText = "Download Blocked";
+        document.getElementById('sub-text').innerText = "Your browser prevented the automatic download. Please click below.";
+        document.getElementById('manual-btn').classList.remove('hidden');
+      }
+    }
+  </script>
+</head>
+<!-- Added a 500ms delay before triggering to ensure the UI paints the spinner first -->
+<body onload="setTimeout(triggerDownload, 500)">
+  <div class="container">
+    <div id="spinner" class="spinner"></div>
+    <h2 id="status-text">Generating File...</h2>
+    <p id="sub-text">Packaging your GST data into a compliant JSON.</p>
+    <button id="manual-btn" class="btn hidden" onclick="triggerDownload()">Download Now</button>
+  </div>
+</body>
+</html>
